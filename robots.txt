@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://yandess.pages.dev/sitemap.xml
