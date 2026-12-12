@@ -1,20 +1,31 @@
 # Yandess
 
-Des outils simples, pour tout le monde. Site statique : aucun build.
+Des outils simples, pour tout le monde. Gratuit, sans compte, léger sur téléphone. Français d’abord, anglais en `/en/`.
 
-## Cloudflare Pages
-- Framework preset : None
-- Build command : (vide)
-- Build output directory : /
-- Chaque push sur main republie tout seul.
+## Comment ça se publie (rien à faire)
+
+1. Tu (ou Claude) modifies un fichier dans `src/` et tu pousses sur `main`.
+2. GitHub Actions lance `node build.mjs` : ça fabrique toutes les pages (FR, EN, pages d’exemples, sitemap, robots.txt…) à la racine du dépôt.
+3. Cloudflare Pages voit le nouveau commit et republie tout seul.
+
+**Réglages Cloudflare Pages** : framework « None », commande de build **vide**, dossier de sortie **`/`** (la racine). Domaine actuel : `https://yandess.pages.dev` (à changer dans `build.mjs`, variable `BASE`, quand le vrai domaine arrive).
+
+## Où est quoi
+
+| Dossier / fichier | Rôle |
+|---|---|
+| `src/data.mjs` | Tous les textes : titres, questions fréquentes, pages d’exemples (SEO longue traîne), FR et EN |
+| `src/icons.mjs` | Les icônes 3D (SVG, rouge / noir / blanc) |
+| `src/css/style.css` | Le design |
+| `src/js/core.js` | Les petits outils communs (nombres, dates, boutons) |
+| `src/js/<outil>.js` | La logique de chaque outil |
+| `build.mjs` | Fabrique le site. Aucune dépendance |
+| Le reste à la racine | **Généré** : ne pas modifier à la main |
 
 ## Ajouter un outil
-1. Créer le dossier `/slug-de-l-outil/index.html` (copier un outil existant).
-2. Passer le dernier chiffre de sa ligne à 1 dans `a/a.js` (liste `T`).
-3. L’ajouter dans `sitemap.xml`.
 
-## Si le domaine change
-Remplacer `https://yandess.pages.dev` par le vrai domaine dans les `canonical`, `sitemap.xml` et `robots.txt`.
+1. Ajouter ses textes et son icône dans `src/data.mjs` et `src/icons.mjs` (et dans `ORDER`, `ICON`, `JS`).
+2. Écrire `src/js/<outil>.js` avec `Y.run(function(app,P){ … })`.
+3. Pousser. C’est tout.
 
-## Statut
-Prêts : prêt, pourcentage, âge. Bientôt : IMC, QR Code, mot de passe, compteur de mots, convertisseur, intérêts composés, calories, photo, date.
+Test local : `OUT=/tmp/site node build.mjs` puis un petit serveur sur `/tmp/site`.
