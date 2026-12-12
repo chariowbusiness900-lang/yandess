@@ -17,6 +17,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Installer le minifieur (esbuild)
+        run: npm install --no-audit --no-fund --no-package-lock
       - run: node build.mjs
       - name: Publier les pages générées
         run: |
