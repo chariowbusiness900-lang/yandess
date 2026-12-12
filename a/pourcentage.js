@@ -1,0 +1,13 @@
+Y.run(function(a,P){var t=Y.t,f=Y.f,md=P.m||'of',sg=P.s==null?-1:P.s,$=function(i){return document.getElementById(i)};
+var M={
+of:{A:t('Pourcentage','Percentage'),B:t('Nombre','Number'),ua:'%',q:t('X % de Y','X% of Y'),c:function(x,y){var r=x*y/100;return[f(r,2),x+' % '+t('de','of')+' '+f(y,2)+' = <b>'+f(r,2)+'</b>']}},
+is:{A:t('Le nombre','The number'),B:t('Le total','The total'),q:t('X est quel % de Y','X is what % of Y'),c:function(x,y){var r=x/y*100;return[f(r,2)+' %',f(x,2)+' '+t('représente','is')+' <b>'+f(r,2)+' %</b> '+t('de','of')+' '+f(y,2)]}},
+chg:{A:t('Valeur de départ','Starting value'),B:t('Valeur d’arrivée','Final value'),q:t('Variation entre 2 valeurs','Change between 2 values'),c:function(x,y){var r=(y-x)/x*100;return[(r>0?'+':'')+f(r,2)+' %',t('De '+f(x,2)+' à '+f(y,2)+' : '+(r>=0?'hausse':'baisse')+' de <b>'+f(Math.abs(r),2)+' %</b>','From '+f(x,2)+' to '+f(y,2)+': '+(r>=0?'increase':'decrease')+' of <b>'+f(Math.abs(r),2)+'%</b>')]}},
+add:{A:t('Pourcentage','Percentage'),B:t('Prix de départ','Starting price'),ua:'%',s:1,q:t('Soldes, réduction, TVA','Sale, discount, tax'),c:function(x,y){var d=y*x/100*sg,r=y+d;return[f(r,2),t('Prix final : <b>'+f(r,2)+'</b>. '+(sg<0?'Tu économises':'Tu ajoutes')+' <b>'+f(Math.abs(d),2)+'</b>.','Final price: <b>'+f(r,2)+'</b>. '+(sg<0?'You save':'You add')+' <b>'+f(Math.abs(d),2)+'</b>.')]}},
+back:{A:t('Pourcentage','Percentage'),B:t('Prix final','Final price'),ua:'%',s:1,q:t('Retrouver le prix de départ','Find the original price'),c:function(x,y){var r=y/(1+sg*x/100);return[f(r,2),t('Le prix de départ était <b>'+f(r,2)+'</b>.','The original price was <b>'+f(r,2)+'</b>.')]}}};
+a.innerHTML='<div class=seg id=md></div><div class=seg id=sg hidden></div><div class=row><div id=ha></div><div id=hb></div></div><div id=o></div>';
+var ks=Object.keys(M);Y.seg($('md'),ks.map(function(k){return[k,M[k].q]}),md,function(k){md=k;draw();go()});
+Y.seg($('sg'),[['-1',t('Réduction (−)','Discount (−)')],['1',t('Augmentation (+)','Increase (+)')]],String(sg),function(k){sg=+k;go()});
+function draw(){var m=M[md];$('sg').hidden=!m.s;$('ha').innerHTML=Y.inp('xa',m.A,(P.m==md&&P.x!=null)?P.x:(md=='add'?20:md=='back'?20:15),m.ua);$('hb').innerHTML=Y.inp('xb',m.B,(P.m==md&&P.y!=null)?P.y:(md=='chg'?80:80))}
+function go(){var x=Y.num($('xa').value),y=Y.num($('xb').value),o=$('o');if(isNaN(x)||isNaN(y)||(md=='is'&&y==0)||(md=='chg'&&x==0)){o.innerHTML='';return}var r=M[md].c(x,y);o.innerHTML='<div class=res><div class=lab>'+t('Résultat','Result')+'</div><div class=big>'+r[0]+'</div><p>'+r[1]+'</p></div>'}
+a.addEventListener('input',go);draw();go()});
