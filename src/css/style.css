@@ -151,3 +151,10 @@ details p{padding:0 0 14px;margin:0;color:var(--ink2)}
 @media print{body:has(.qr) *{visibility:hidden}.qr,.qr *{visibility:visible}.qr{position:absolute;left:0;top:0;border:0;width:100%}}
 .more{font-size:15px;text-transform:uppercase;letter-spacing:.09em;margin:34px 0 4px}
 .ah{font-size:clamp(30px,8vw,52px);padding:14px 0 10px}
+.inst{margin:14px 0 0}
+.inst[hidden]{display:none}
+.inst button{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:inherit;background:var(--bone);border:2px dashed var(--ink);border-radius:16px;padding:10px 12px;cursor:pointer}
+.inst button:hover{background:#fff;border-style:solid}
+.inst .ic{width:42px;height:42px;font-size:22px;border-radius:12px;box-shadow:2px 2px 0 var(--red)}
+.inst b{display:block;font-size:16px;letter-spacing:-.02em;line-height:1.2}
+.inst .d{display:block;font-size:13.5px;color:var(--mut);line-height:1.3}

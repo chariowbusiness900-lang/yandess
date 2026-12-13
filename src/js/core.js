@@ -16,5 +16,4 @@ days:function(a,b){return Math.round((Date.UTC(b.getFullYear(),b.getMonth(),b.ge
 wd:function(d,o){return d.toLocaleDateString(fr?'fr-FR':'en-US',o||{weekday:'long'})},
 run:function(fn){var a=Y.$('#app');if(a)fn(a,window.YP||{})}};
 D.addEventListener('input',function(e){var t=e.target,u=t.getAttribute&&t.getAttribute('data-e');if(u!==null&&u!==undefined){var x=D.getElementById(t.id+'E'),n=Y.num(t.value);if(x)x.textContent=isNaN(n)?'':'= '+Y.f(n,2)+' '+u}});
-if('serviceWorker' in navigator&&location.protocol!='file:'){navigator.serviceWorker.register('/sw.js').catch(function(){})}
 })();

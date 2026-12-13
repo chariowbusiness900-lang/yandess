@@ -3,6 +3,7 @@
 export const EMOJI = {
   pret: '💰', pourcentage: '🏷️', age: '🎂', imc: '⚖️', qr: '📲', motdepasse: '🔒',
   mots: '📝', convertisseur: '💱', interets: '📈', calories: '🍎', photo: '🖼️', date: '📅',
+  install: '📲',
 };
 export const icon = (id) => `<span class='ic' aria-hidden='true'>${EMOJI[id]}</span>`;
 // Favicon : un petit SVG integre directement dans chaque page (pas de requete en plus).

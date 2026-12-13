@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import zlib from 'node:zlib';
 import { ORDER, ICON, JS, SITE, ABOUT, TOOLS } from './src/data.mjs';
 import { icon, FAVICON } from './src/icons.mjs';
 
@@ -27,14 +28,43 @@ const norm = (s) => s.normalize('NFD').toLowerCase().replace(/[^a-z0-9 ]/g, '');
 if (fs.existsSync(MANI)) for (const f of JSON.parse(fs.readFileSync(MANI, 'utf8'))) fs.rmSync(path.join(ROOT, f), { force: true });
 function put(rel, data) { const p = path.join(ROOT, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, data); written.push(rel); }
 
+// Texte du bouton "Installer" (accueil)
+const INST = {
+  fr: { t: 'Installer Yandess', d: 'Comme une appli, sur ton écran d’accueil. Gratuit.', ios: 'Sur iPhone : touche le bouton Partager, puis « Sur l’écran d’accueil ».', and: 'Ouvre le menu ⋮ de ton navigateur, puis touche « Installer l’application » ou « Ajouter à l’écran d’accueil ».' },
+  en: { t: 'Install Yandess', d: 'Like an app, on your home screen. Free.', ios: 'On iPhone: tap the Share button, then “Add to Home Screen”.', and: 'Open your browser menu ⋮, then tap “Install app” or “Add to Home screen”.' },
+};
+
 // ressources integrees dans chaque page
 const CSS = mc(fs.readFileSync('src/css/style.css', 'utf8'));
 const CORE = mj(fs.readFileSync('src/js/core.js', 'utf8'));
 const TOOLJS = Object.fromEntries(ORDER.map((k) => [k, mj(fs.readFileSync(`src/js/${JS[k]}.js`, 'utf8'))]));
 // precharge la page d'un lien au toucher / survol : la page suivante s'ouvre presque instantanement
 const PREFETCH = mj(`(function(){var s={};function p(e){var a=e.target.closest&&e.target.closest('a'),h=a&&a.getAttribute('href');if(!h||h[0]!='/'||s[h])return;s[h]=1;var l=document.createElement('link');l.rel='prefetch';l.href=h;document.head.appendChild(l)}addEventListener('touchstart',p,{passive:true});addEventListener('mouseover',p)})()`);
-const HOMEJS = mj(`(function(){var q=document.getElementById('q'),c=document.querySelectorAll('#g .t'),n=document.getElementById('no');q.addEventListener('input',function(){var v=q.value.normalize('NFD').toLowerCase().replace(/[^a-z0-9 ]/g,'').trim(),k=0;c.forEach(function(e){var m=!v||e.getAttribute('data-s').indexOf(v)>-1;e.hidden=!m;if(m)k++});n.hidden=k>0})})()`);
-const ver = crypto.createHash('sha1').update(CSS + CORE + PREFETCH + HOMEJS + Object.values(TOOLJS).join('')).digest('hex').slice(0, 8);
+const homeJs = (lang) => mj(`(function(){var q=document.getElementById('q'),c=document.querySelectorAll('#g .t'),n=document.getElementById('no');q.addEventListener('input',function(){var v=q.value.normalize('NFD').toLowerCase().replace(/[^a-z0-9 ]/g,'').trim(),k=0;c.forEach(function(e){var m=!v||e.getAttribute('data-s').indexOf(v)>-1;e.hidden=!m;if(m)k++});n.hidden=k>0});
+var w=document.getElementById('inst'),b=document.getElementById('ib'),h=document.getElementById('ih'),d=null,T=${JSON.stringify(INST[lang])};
+if(w&&!(matchMedia('(display-mode: standalone)').matches||navigator.standalone)){w.hidden=false;addEventListener('beforeinstallprompt',function(e){e.preventDefault();d=e});addEventListener('appinstalled',function(){w.hidden=true});
+b.onclick=function(){if(d){d.prompt();d=null}else{h.textContent=/iphone|ipad|ipod/i.test(navigator.userAgent)?T.ios:T.and;h.hidden=!h.hidden}}}})()`);
+const ver = crypto.createHash('sha1').update(CSS + CORE + PREFETCH + homeJs('fr') + homeJs('en') + Object.values(TOOLJS).join('')).digest('hex').slice(0, 8);
+
+// Icones d'installation (PNG) dessinees ici meme : fond noir, Y blanc, point rouge. Aucune dependance.
+const CRCT = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc = (b) => { let c = 0xffffffff; for (const x of b) c = CRCT[(c ^ x) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+const chunk = (type, data) => { const len = Buffer.alloc(4); len.writeUInt32BE(data.length); const td = Buffer.concat([Buffer.from(type), data]); const c = Buffer.alloc(4); c.writeUInt32BE(crc(td)); return Buffer.concat([len, td, c]); };
+function iconPng(size) {
+  const row = size * 3 + 1, raw = Buffer.alloc(row * size), k = 64 / size;
+  const seg = (px, py, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay; const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(px - ax - t * dx, py - ay - t * dy); };
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const px = (x + 0.5) * k, py = (y + 0.5) * k;
+    const dw = Math.min(seg(px, py, 17, 16, 32, 36), seg(px, py, 47, 16, 32, 36), seg(px, py, 32, 36, 32, 50)) - 4.5;
+    const cw = Math.max(0, Math.min(1, 0.5 - dw / k)), cr = Math.max(0, Math.min(1, 0.5 - (Math.hypot(px - 50, py - 50) - 6) / k));
+    let r = 11 + 244 * cw, g = 11 + 244 * cw, bl = 12 + 243 * cw;
+    r += (226 - r) * cr; g += (35 - g) * cr; bl += (26 - bl) * cr;
+    const o = y * row + 1 + x * 3; raw[o] = r; raw[o + 1] = g; raw[o + 2] = bl;
+  }
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(size, 0); ihdr.writeUInt32BE(size, 4); ihdr[8] = 8; ihdr[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', ihdr), chunk('IDAT', zlib.deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))]);
+}
+
 
 // Allege le CSS de chaque page : on retire les regles dont aucune classe n'apparait dans la page.
 const DQ = String.fromCharCode(34);
@@ -70,7 +100,7 @@ function shell({ lang, title, desc, path: p, alt, body, ld = [], scripts = '' })
   const hl = alt ? `<link rel='alternate' hreflang='${lang}' href='${canon}'>` + Object.entries(alt).filter(([l]) => l !== lang).map(([l, u]) => `<link rel='alternate' hreflang='${l}' href='${BASE + u}'>`).join('') + `<link rel='alternate' hreflang='x-default' href='${BASE + (lang === 'fr' ? p : alt.fr)}'>` : '';
   const sw = alt ? (lang === 'fr' ? `<div class='lang'><span>FR</span><a href='${alt.en}' hreflang='en' lang='en'>EN</a></div>` : `<div class='lang'><a href='${alt.fr}' hreflang='fr' lang='fr'>FR</a><span>EN</span></div>`) : '';
   const nav = ORDER.map((k) => `<a href='${url(lang, T(k, lang).slug)}'>${esc(T(k, lang).name)}</a>`).join('');
-  return `<!doctype html><html lang='${lang}'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>${esc(title)}</title><meta name='description' content='${esc(desc)}'><link rel='canonical' href='${canon}'>${hl}<meta name='theme-color' content='#0b0b0c'><link rel='icon' href='${FAV}'><meta property='og:type' content='website'><meta property='og:site_name' content='Yandess'><meta property='og:title' content='${esc(title)}'><meta property='og:description' content='${esc(desc)}'><meta property='og:url' content='${canon}'><meta property='og:locale' content='${lang === 'fr' ? 'fr_FR' : 'en_US'}'><meta name='twitter:card' content='summary'><style>${purge(CSS, new Set((body + scripts + sw + ' w top logo lang foot ic').split(/[^A-Za-z0-9_-]+/)))}</style>${ld.map((j) => `<script type='application/ld+json'>${JSON.stringify(j)}</script>`).join('')}</head><body><div class='w'><header class='top'><a class='logo' href='${url(lang)}' aria-label='Yandess'>Yandess<i>.</i></a>${sw}</header></div>${body}<footer class='foot'><div class='w'><a class='logo' href='${url(lang)}'>Yandess<i>.</i></a><p>${esc(S.ftxt)}</p><nav>${nav}<a href='${url(lang, S.aboutSlug)}'>${esc(S.about)}</a></nav></div></footer><script>${scripts}</script></body></html>`;
+  return `<!doctype html><html lang='${lang}'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>${esc(title)}</title><meta name='description' content='${esc(desc)}'><link rel='canonical' href='${canon}'>${hl}<meta name='theme-color' content='#0b0b0c'><link rel='icon' href='${FAV}'><link rel='manifest' href='/manifest.webmanifest'><link rel='apple-touch-icon' href='/icon-192.png'><meta name='apple-mobile-web-app-title' content='Yandess'><meta property='og:type' content='website'><meta property='og:site_name' content='Yandess'><meta property='og:title' content='${esc(title)}'><meta property='og:description' content='${esc(desc)}'><meta property='og:url' content='${canon}'><meta property='og:locale' content='${lang === 'fr' ? 'fr_FR' : 'en_US'}'><meta name='twitter:card' content='summary'><style>${purge(CSS, new Set((body + scripts + sw + ' w top logo lang foot ic').split(/[^A-Za-z0-9_-]+/)))}</style>${ld.map((j) => `<script type='application/ld+json'>${JSON.stringify(j)}</script>`).join('')}</head><body><div class='w'><header class='top'><a class='logo' href='${url(lang)}' aria-label='Yandess'>Yandess<i>.</i></a>${sw}</header></div>${body}<footer class='foot'><div class='w'><a class='logo' href='${url(lang)}'>Yandess<i>.</i></a><p>${esc(S.ftxt)}</p><nav>${nav}<a href='${url(lang, S.aboutSlug)}'>${esc(S.about)}</a></nav></div></footer><script>${scripts}</script></body></html>`;
 }
 
 const card = (id, lang, n, feat, find = true) => {
@@ -84,10 +114,10 @@ const card = (id, lang, n, feat, find = true) => {
 // accueil
 for (const lang of ['fr', 'en']) {
   const S = SITE[lang], p = url(lang);
-  const body = `<main><section class='w hero'><h1>${S.tag}</h1><p class='sub'>${esc(S.sub)}</p><ul class='pts'>${S.pts.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class='find'><input id='q' type='search' placeholder='${esc(S.find)}' aria-label='${esc(S.find)}' autocomplete='off'></div></section>
+  const body = `<main><section class='w hero'><h1>${S.tag}</h1><p class='sub'>${esc(S.sub)}</p><ul class='pts'>${S.pts.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class='inst' id='inst' hidden><button type='button' id='ib'>${icon('install')}<span><b>${esc(INST[lang].t)}</b><span class='d'>${esc(INST[lang].d)}</span></span></button><p class='msg' id='ih' hidden></p></div><div class='find'><input id='q' type='search' placeholder='${esc(S.find)}' aria-label='${esc(S.find)}' autocomplete='off'></div></section>
 <section class='w sec' id='outils'><div class='hd'><h2>${esc(S.all)}</h2><span>${ORDER.length}</span></div><div class='grid' id='g'>${ORDER.map((k, i) => card(k, lang, i, i === 0)).join('')}</div><p class='none' id='no' hidden>${esc(S.none)}</p></section>
 <section class='band'><div class='w'><div class='why'>${S.why.map((w) => `<div><b>${esc(w[0])}</b><span>${esc(w[1])}</span></div>`).join('')}</div></div></section></main>`;
-  put(lang === 'fr' ? 'index.html' : 'en/index.html', shell({ lang, title: S.htitle, desc: S.hdesc, path: p, alt: { fr: url('fr'), en: url('en') }, body, scripts: CORE + ';' + HOMEJS + ';' + PREFETCH, ld: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Yandess', url: BASE + '/', inLanguage: lang }] }));
+  put(lang === 'fr' ? 'index.html' : 'en/index.html', shell({ lang, title: S.htitle, desc: S.hdesc, path: p, alt: { fr: url('fr'), en: url('en') }, body, scripts: CORE + ';' + homeJs(lang) + ';' + PREFETCH, ld: [{ '@context': 'https://schema.org', '@type': 'WebSite', name: 'Yandess', url: BASE + '/', inLanguage: lang }] }));
 }
 
 // pages outils + pages d'exemples
@@ -137,13 +167,15 @@ Allow: /
 Sitemap: ${BASE}/sitemap.xml
 `);
 put('404.html', `<!doctype html><html lang='fr'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>Page introuvable | Yandess</title><meta name='robots' content='noindex'><style>${CSS}</style></head><body><div class='w'><header class='top'><a class='logo' href='/'>Yandess<i>.</i></a></header><h1 class='ah'>Cette page n’existe pas.</h1><p class='lead'>Pas grave : tous les outils sont sur la page d’accueil.</p><a class='btn' href='/'>Voir les outils</a></div></body></html>`);
-// service worker : affiche tout de suite la page deja vue, puis la met a jour en arriere-plan
-put('sw.js', `const V='yandess-${ver}';
-self.addEventListener('install',()=>self.skipWaiting());
-self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET'||!r.url.startsWith(self.location.origin))return;
-e.respondWith(caches.open(V).then(c=>c.match(r).then(m=>{const f=fetch(r).then(x=>{if(x.ok)c.put(r,x.clone());return x}).catch(()=>m||c.match('/'));return m||f})))});
+// Ancien service worker (hors ligne) retire a la demande de Mide : ce fichier nettoie les telephones
+// qui l'avaient installe (efface le cache puis se supprime). Les nouvelles pages ne l'enregistrent plus.
+put('sw.js', `self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('activate',e=>e.waitUntil((async()=>{for(const k of await caches.keys())await caches.delete(k);await self.registration.unregister();const cs=await self.clients.matchAll({type:'window'});cs.forEach(c=>c.navigate(c.url))})()));
 `);
+// installation : manifeste + icones
+put('manifest.webmanifest', JSON.stringify({ name: 'Yandess', short_name: 'Yandess', description: 'Des outils simples, pour tout le monde.', lang: 'fr', id: '/', start_url: '/', scope: '/', display: 'standalone', background_color: '#ffffff', theme_color: '#0b0b0c', icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any maskable' }, { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }] }));
+put('icon-192.png', iconPng(192));
+put('icon-512.png', iconPng(512));
 put('_headers', `/sw.js
   Cache-Control: no-cache
 /*

@@ -20,6 +20,7 @@ Propriétaire : Mide (MEPEA SERVICE, Lomé). Il construit avec l'aide d'IA et ne
 **Respect de l'utilisateur**
 - Pas de compte, pas d'email, pas de cookie, pas d'analytics, pas de publicité. Tout se calcule sur l'appareil. Les photos et mots de passe ne quittent jamais l'appareil.
 - Gratuit.
+- **Pas de mode hors ligne** (décision de Mide) : aucun service worker, aucune mise en cache côté navigateur. En revanche l'**installation est recommandée** : bouton « Installer Yandess » sur l'accueil (Android : invite native ; iPhone : explication « Partager puis Sur l'écran d'accueil »).
 
 **Langue et ton**
 - Français d'abord, tutoiement, phrases courtes, mots simples (« ma mère doit comprendre sans explication »). Anglais en `/en/`.
@@ -42,8 +43,9 @@ Propriétaire : Mide (MEPEA SERVICE, Lomé). Il construit avec l'aide d'IA et ne
 
 À savoir :
 - Le robot ajoute un commit après le tien : fais `git pull` avant ton prochain push.
-- **Tout ce qui est à la racine sauf `src/`, `build.mjs`, `package.json`, `README.md`, `.github/` est généré** (`index.html`, `en/`, les dossiers d'outils, `sitemap.xml`, `robots.txt`, `404.html`, `sw.js`, `_headers`). `.build-manifest.json` liste ces fichiers ; le build les efface et les recrée.
+- **Tout ce qui est à la racine sauf `src/`, `build.mjs`, `package.json`, `README.md`, `.github/` est généré** (`index.html`, `en/`, les dossiers d'outils, `sitemap.xml`, `robots.txt`, `404.html`, `sw.js`, `_headers`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`). `.build-manifest.json` liste ces fichiers ; le build les efface et les recrée.
 - Sans `esbuild` le build marche quand même (pages non minifiées).
+- Les icônes d'installation (`icon-192.png`, `icon-512.png`) sont **dessinées par `build.mjs`** (fond noir, Y blanc, point rouge). Il n'y a aucun fichier binaire dans `src/`.
 - Le domaine est `https://yandess.pages.dev`. Pour un autre domaine : variable d'environnement `SITE_URL` ou constante `BASE` dans `build.mjs`.
 
 ## 3. Carte du dépôt
@@ -109,7 +111,7 @@ Méthode éprouvée : pour chaque fichier `POST /git/blobs` (contenu en `utf-8`)
 
 ## 8. Pièges connus
 
-- **Service worker** (`sw.js`, généré) : il affiche tout de suite la page déjà vue puis la met à jour. Après un déploiement, un visiteur peut voir l'ancienne version une fois.
+- **`sw.js` est volontairement un nettoyeur** : d'anciennes versions du site avaient un service worker (hors ligne). Ce fichier efface leur cache et se supprime, pour que les anciens visiteurs voient bien la dernière version. Ne pas le supprimer avant plusieurs mois, et ne **pas** réenregistrer de service worker.
 - **Taux de change** : seuls XOF/XAF ↔ EUR sont exacts (parité fixe). Les autres sont indicatifs tant que la mise à jour en ligne échoue.
 - **Impression du QR Code** : le CSS d'impression utilise `:has()`. Sur un vieux navigateur, la page entière s'imprime (sans gravité).
 - **HEIC (iPhone)** : l'outil photo ne lit pas ce format sur tous les navigateurs.
@@ -127,4 +129,5 @@ Méthode éprouvée : pour chaque fichier `POST /git/blobs` (contenu en `utf-8`)
 
 - v1 : accueil + 3 outils (vert et orange, emojis).
 - v2 : 12 outils, FR/EN, 35 pages d'exemples, charte blanc / noir / rouge, icônes 3D (trop lourdes).
-- v3 : vitesse maximale. Pages autonomes (CSS et JS intégrés), plus de police externe, plus de fichiers séparés, emojis à la place des icônes 3D, CSS allégé page par page, préchargement au toucher, fonctionne hors ligne.
+- v3 : vitesse maximale. Pages autonomes (CSS et JS intégrés), plus de police externe, plus de fichiers séparés, emojis à la place des icônes 3D, CSS allégé page par page, préchargement au toucher.
+- v3.1 : plus de hors ligne ; bouton « Installer Yandess » sur l'accueil, manifeste et icônes d'installation générées, nettoyage des anciens service workers.
